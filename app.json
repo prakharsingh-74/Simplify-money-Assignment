@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Track",
+    "slug": "track-money",
+    "orientation": "portrait",
+    "android": {
+      "package": "in.trackmoney.mobile"
+    },
+    "plugins": [
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
+  }
+}

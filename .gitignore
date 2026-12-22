@@ -1,0 +1,10 @@
+mock/
+Fieldwork.md
+private/
+.env*
+node_modules/
+.expo/
+
+android/
+ios/
+*.apk
