@@ -1,3 +1,4 @@
+import Overview from "./Overview";
 import React, { useState, useMemo, useCallback } from "react";
 import { Tap, ThemeFade, Reveal, Reduced } from "../../components/Motion";
 import { Button } from "../../components/Button";
@@ -51,8 +52,9 @@ export default function Track({
     divider,
   } = useTheme();
   const reduced = React.useContext(Reduced);
-  const { months, rows, busy, offline, error, count, refresh, at } =
-    useTrack(url);
+  const feed = useTrack(url);
+  const { months, rows, busy, offline, error, count, refresh, at } = feed;
+  const [details, setDetails] = useState(false);
   const [selection, pick] = useState("");
   const [search, find] = useState(false);
   const [query, type] = useState("");
@@ -90,13 +92,14 @@ export default function Track({
     Keyboard.dismiss();
   };
   React.useEffect(() => {
-    if (!search) return;
+    if (!details) return;
     const h = BackHandler.addEventListener("hardwareBackPress", () => {
-      back();
+      if (search) back();
+      else setDetails(false);
       return true;
     });
     return () => h.remove();
-  }, [search]);
+  }, [search, details]);
   const select = (k: string) => {
     pick(k);
     setFilter("All");
@@ -138,6 +141,18 @@ export default function Track({
       ? count + " loaded · partial history"
       : "No saved history";
   const valid = /^https?:\/\/[^\s/?#]+$/.test(draft.trim());
+  if (!details)
+    return (
+      <Overview
+        feed={feed}
+        details={(connection = false) => {
+          setDetails(true);
+          pick("");
+          setFilter("All");
+          if (connection) show("Connection");
+        }}
+      />
+    );
   return (
     <SafeAreaView style={s.screen}>
       <StatusBar
@@ -165,19 +180,11 @@ export default function Track({
           </>
         ) : (
           <>
-            <View style={[s.flex, { gap: 3, alignItems: "flex-end" }]}>
-              {[12, 21, 28].map((h) => (
-                <View
-                  key={h}
-                  style={{
-                    height: h,
-                    width: 5,
-                    backgroundColor: gold,
-                    borderRadius: 4,
-                  }}
-                />
-              ))}
-            </View>
+            <Button
+              name="arrow-left"
+              label="Back to overview"
+              onPress={() => setDetails(false)}
+            />
             <Text style={[s.title, { flex: 1 }]}>Track</Text>
             <Button
               name={light ? "moon" : "sun"}

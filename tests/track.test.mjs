@@ -249,3 +249,33 @@ test("no-op refresh preserves the list and advances freshness", async () => {
   assert.equal(result.token, "next");
   assert.ok(result.at > 1);
 });
+
+import { snapshot } from "../src/core/snapshot.ts";
+test("snapshot uses the previous Indian calendar day across months and ignores transfers", () => {
+  assert.equal(snapshot([]), null);
+  const date = "2026-03-31T18:29:59Z";
+  const s = snapshot(
+    synthetic(
+      {},
+      { occurred_at: date },
+      { occurred_at: date, status: "PENDING" },
+      { occurred_at: date, direction: "credit" },
+      { occurred_at: date, counterparty: { type: "OWN_ACCOUNT" } },
+    ).rows,
+  );
+  assert.equal(s.previous, "2026-03-31");
+  assert.equal(s.spent, 101);
+  assert.equal(s.payments.length, 1);
+});
+test("repeat flags require matching date, account, amount and merchant and leave totals intact", () => {
+  const data = synthetic(
+    {},
+    {},
+    { account_id: "b" },
+    { amount_minor: 102 },
+    { merchant: "Other" },
+    { occurred_at: "2026-04-02T06:00:00Z" },
+  );
+  assert.equal(snapshot(data.rows).repeats.length, 1);
+  assert.equal(data.months["2026-04"].spend, 607);
+});

@@ -78,6 +78,7 @@ export function useTrack(url: string) {
   );
   return {
     ...data,
+    accounts: snapshot.accounts,
     busy,
     offline,
     error,
