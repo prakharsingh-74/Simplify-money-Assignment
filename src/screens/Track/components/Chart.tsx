@@ -12,7 +12,7 @@ export const Chart = React.memo(function Chart({
   items: Payment[];
   month: string;
 }) {
-  const { s, peak, bar, baseline, white, muted } = useTheme();
+  const { s, peak, bar, baseline, white, muted, debit } = useTheme();
   const days = new Date(
     Date.UTC(+month.slice(0, 4), +month.slice(5), 0),
   ).getUTCDate();
@@ -46,7 +46,7 @@ export const Chart = React.memo(function Chart({
     return () => anim.stop();
   }, [motion]);
   const active = selected ?? bars.indexOf(max);
-  const label =
+  const dateLabel =
     (selected === null ? "Peak · " : "") +
     (active + 1) +
     " " +
@@ -54,8 +54,8 @@ export const Chart = React.memo(function Chart({
       month: "short",
       timeZone: "UTC",
     }) +
-    "   " +
-    money(bars[active]);
+    "   ";
+  const label = dateLabel + money(bars[active]);
   function choose(i: number | null) {
     select(i);
     Haptics.selectionAsync().catch(() => {});
@@ -75,7 +75,10 @@ export const Chart = React.memo(function Chart({
         <Text style={[s.small, { fontSize: 12 }]}>Daily spending</Text>
         <View style={[s.flex, { gap: 5 }]}>
           <Icon name="trending-up" size={13} color={muted} />
-          <Text style={[s.small, { color: white }]}>{label}</Text>
+          <Text style={[s.small, { color: white }]}>
+            {dateLabel}
+            <Text style={{ color: debit }}>{money(bars[active])}</Text>
+          </Text>
         </View>
       </View>
       <Pressable

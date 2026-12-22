@@ -47,7 +47,7 @@ export default function Overview({
   feed: ReturnType<typeof useTrack>;
   details: (connection?: boolean) => void;
 }) {
-  const { light, toggle } = useTheme();
+  const { light, toggle, debit, credit } = useTheme();
   const { rows, accounts, months, busy, offline, error, at, refresh } = feed;
   const summary = useMemo(() => snapshot(rows), [rows]);
   const [sheet, show] = useState("");
@@ -394,7 +394,10 @@ export default function Overview({
                 <Text
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  style={label(15, i > 1 && summary ? fg : muted)}
+                  style={label(
+                    15,
+                    i > 1 && summary ? (i === 2 ? debit : fg) : muted,
+                  )}
                 >
                   {values[i]}
                 </Text>
@@ -500,8 +503,14 @@ export default function Overview({
             </Text>
             {summary && (
               <Text style={[label(14), { marginVertical: 10 }]}>
-                Spent {money(months[summary.month].spend)} · Earned{" "}
-                {money(months[summary.month].income)}
+                Spent{" "}
+                <Text style={{ color: debit }}>
+                  {money(months[summary.month].spend)}
+                </Text>{" "}
+                · Earned{" "}
+                <Text style={{ color: credit }}>
+                  {money(months[summary.month].income)}
+                </Text>
               </Text>
             )}
             <Text style={label(11, muted)}>
@@ -690,7 +699,10 @@ export default function Overview({
                   {sheet === "Insights" && summary && (
                     <Text style={[label(14), { marginTop: 12 }]}>
                       {monthName(summary.month)} ·{" "}
-                      {money(months[summary.month].spend)} spent
+                      <Text style={{ color: debit }}>
+                        {money(months[summary.month].spend)}
+                      </Text>{" "}
+                      spent
                     </Text>
                   )}
                   {list?.map((t) => (
@@ -702,7 +714,7 @@ export default function Overview({
                       <Text style={[label(12), { flex: 1 }]}>
                         {t.merchant} · {day(t.date)}
                       </Text>
-                      <Text style={label(12)}>{money(t.amount)}</Text>
+                      <Text style={label(12, debit)}>{money(t.amount)}</Text>
                     </Tap>
                   ))}
                   {list?.length === 0 && (

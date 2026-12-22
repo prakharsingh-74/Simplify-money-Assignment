@@ -15,10 +15,7 @@ function Badge({ t }: { t: Payment }) {
   );
 }
 function amount(t: Payment) {
-  return (
-    (t.debit ? "−" : "+") +
-    (t.amount == null ? money(t.original, t.currency) : money(t.amount))
-  );
+  return t.amount == null ? money(t.original, t.currency) : money(t.amount);
 }
 export const Row = memo(function Row({
   t,
@@ -29,7 +26,7 @@ export const Row = memo(function Row({
   heading: string;
   open: (id: string) => void;
 }) {
-  const { s, muted, white, mint, gold } = useTheme();
+  const { s, debit, credit, gold } = useTheme();
   return (
     <View>
       {!!heading && <Text style={s.day}>{heading}</Text>}
@@ -46,12 +43,10 @@ export const Row = memo(function Row({
         </View>
         <View style={{ alignItems: "flex-end", maxWidth: "48%", gap: 4 }}>
           <Text
+            accessibilityLabel={(t.debit ? "Debit " : "Credit ") + amount(t)}
             numberOfLines={1}
             adjustsFontSizeToFit
-            style={[
-              s.value,
-              { color: t.reason ? muted : t.debit ? white : mint },
-            ]}
+            style={[s.value, { color: t.debit ? debit : credit }]}
           >
             {amount(t)}
           </Text>
@@ -64,7 +59,7 @@ export const Row = memo(function Row({
   );
 });
 export function Receipt({ t }: { t: Payment }) {
-  const { s, white, mint, gold } = useTheme();
+  const { s, debit, credit, gold } = useTheme();
   const r = t.raw,
     a = t.account;
   const details = [
@@ -87,7 +82,7 @@ export function Receipt({ t }: { t: Payment }) {
       <View style={{ alignItems: "center", gap: 10, marginBottom: 18 }}>
         <Badge t={t} />
         <Text style={[s.name, { textAlign: "center" }]}>{t.merchant}</Text>
-        <Text selectable style={[s.big, { color: t.debit ? white : mint }]}>
+        <Text selectable style={[s.big, { color: t.debit ? debit : credit }]}>
           {amount(t)}
         </Text>
         <Text style={{ color: gold }}>
@@ -105,7 +100,11 @@ export function Receipt({ t }: { t: Payment }) {
               <Text style={s.sub}>{k}</Text>
               <Text
                 selectable
-                style={[s.name, { flex: 1, textAlign: "right" }]}
+                style={[
+                  s.name,
+                  { flex: 1, textAlign: "right" },
+                  k === "Original" && { color: t.debit ? debit : credit },
+                ]}
               >
                 {v}
               </Text>

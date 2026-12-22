@@ -43,6 +43,8 @@ export default function Track({
     white,
     gold,
     mint,
+    debit,
+    credit,
     muted,
     light,
     toggle,
@@ -348,14 +350,14 @@ export default function Track({
                               <Icon
                                 name={i ? "arrow-down-left" : "arrow-up-right"}
                                 size={16}
-                                color={i ? mint : gold}
+                                color={i ? credit : debit}
                               />
                               <Text style={s.sub}>{label}</Text>
                             </View>
                             <Text
                               adjustsFontSizeToFit
                               numberOfLines={1}
-                              style={[s.big, { color: i ? mint : white }]}
+                              style={[s.big, { color: i ? credit : debit }]}
                             >
                               {money(i ? month.income : month.spend)}
                             </Text>
