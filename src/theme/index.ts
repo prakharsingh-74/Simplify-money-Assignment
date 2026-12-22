@@ -8,6 +8,8 @@ function createTheme(light: boolean) {
     line = light ? "#D4E1E8" : "#1C3542",
     muted = light ? "#506777" : "#A2B8C7",
     gold = light ? "#885400" : "#FFCA48",
+    debit = light ? "#AA253A" : "#FF939A",
+    credit = light ? "#07683E" : "#62E3A2",
     mint = light ? "#007458" : "#5EE0BA",
     white = light ? "#102B3A" : "#F3F8FA";
   const categories: Record<string, [Glyph, string]> = {
@@ -120,6 +122,8 @@ function createTheme(light: boolean) {
     panel,
     muted,
     gold,
+    debit,
+    credit,
     mint,
     white,
     categories,
