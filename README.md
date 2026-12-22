@@ -72,3 +72,7 @@ Pixel 4a emulator, Expo Go 54, development bundle. With the full ledger loaded, 
 
 These are single samples from the Expo Go process. The second version also reuses normalized rows after an unchanged refresh. This experiment does not isolate causality or establish consistent 60 fps. A release build on a physical mid-range Android and a full-year fling remain unmeasured.
 Track bundles Manrope locally. Tap or drag across the daily chart for a date and amount, then tap the selected day to return to the peak. The chart also supports accessibility increment and decrement actions. Native animations respect reduced motion. Selection haptics depend on device support. The scroll sample above predates these visual changes.
+
+## Track overview
+
+Open details, View all and the Track tab open the full ledger. Tap PS for appearance and connection settings. The spending card shows the previous calendar day in IST relative to the newest payment in the feed. Leaks flags additional posted debits matching the same account, merchant, date, original amount and currency this month. These are candidates for review and still count toward spending. The mock has no balance, holdings or goal data. The SIP example and profile are illustrative and no orders are placed.
