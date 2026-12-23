@@ -2,6 +2,17 @@
 
 Track shows monthly spending and earnings across bank accounts and cards, with offline merchant search and payment receipts.
 
+## Contents
+
+- [Run](#run)
+- [Verify](#verify)
+- [Decision log](#decision-log)
+- [What the data made you decide](#what-the-data-made-you-decide)
+- [PR review](#pr-review)
+- [AI disclosure](#ai-disclosure)
+- [Unfinished list](#unfinished-list)
+- [Demo Video](#demo-video)
+
 ## Run
 
 With Node 24, npm and Git installed, run this from the project root.
