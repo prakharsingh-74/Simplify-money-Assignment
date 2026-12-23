@@ -85,3 +85,5 @@ I used Antigravity to write tests, draft the review and README.
 - Replace full-snapshot writes with indexed storage for larger histories and add background sync.
 - Validate the original linked-account experience and collect independent referral feedback.
 - The mock provides no balances, holdings or investment orders, so the milestone is illustrative.
+
+## Demo Video
