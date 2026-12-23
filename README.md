@@ -2,6 +2,8 @@
 
 Track is an Expo SDK 54 app for a single mock ledger. It groups payments by India time, distinguishes account movements from spending, and works from a local SQLite snapshot.
 
+[Run](#run) · [Decision log](#decision-log) · [Data findings](#what-the-data-made-you-decide) · [PR review](#pr-review) · [AI disclosure](#ai-disclosure) · [Unfinished list](#unfinished-list)
+
 ## Project structure
 
 `index.js` registers the Expo app. Start at [src/app.tsx](src/app.tsx) for fonts, saved preferences and theme providers. The [Track screen](src/screens/Track/index.tsx) owns month selection, search, filters and sheet navigation.
@@ -32,24 +34,75 @@ Run `npm test` after the mock is present. For a live run against a fresh default
 
 On the supplied fixture, look for 4,686 transactions under Connection. October 2026 should show ₹1,09,784.98 spent and ₹2,45,135.00 earned. Tap Earned to see contributing credits. Search across all months for a merchant and open a result.
 
-## Decisions and data findings
+## Decision log
 
-1. I chose Expo for the SQLite integration and emulator iteration. The tradeoff is a matching Expo Go version. A standalone APK removes Metro from the offline startup path.
-2. I kept the recording’s gold actions and navy background. The unlinked screen showed a blurred balance without a linked account. Track shows a loading state until there is a real payment and labels incomplete figures.
-3. I used one month at a time with a month picker and a continuation action. This keeps navigation short even when the year has thousands of rows. It gives up continuous cross-month flinging.
-4. The API example fits only 2,394 of 4,675 base records. The other 2,281 use seconds, account suffixes and decimal strings. Parsing the fractional digits directly avoids floating-point conversion. I would ask for stable account IDs on all rows.
-5. The backend summary includes September 2025. The checkpoint starts in October. I group by occurrence in IST and compute from rows, so the device timezone cannot change the month.
-6. Some card payments look like income. I exclude explicit own-account and linked movements on both sides and keep external transfers. Posted refunds contribute to Earned because that reconciles all months. A future product could show refunds separately.
-7. USD rows carry an INR amount. I use it and keep the original currency in details. Missing rates go to Excluded until a price is available.
-8. A full page overlaps the next by one record. Changes include seven tombstones and repeated IDs. I key by ID, keep the latest update and retain deletion markers so stale writes cannot resurrect payments.
-9. I chose a single SQLite key per endpoint for atomic snapshot and cursor writes. First sync saves each page. Refresh stages changes in memory and commits the final token with the data. A 410 rebuilds separately. This rewrites the full JSON and is sized for this fixture. Larger histories need indexed row storage and a transactional staging table.
-10. Foreground, reconnect and user refresh share one in-flight operation. I chose restartable foreground sync over scheduled background work. A killed changes pass restarts at the previous committed token. Retrying 429 and 503 honors Retry-After.
+1. **Expo SDK 54.** Expo SQLite and Expo Go let me test persistence on Android early. The cost showed up immediately when the emulator’s newer Expo Go rejected the bundle. The setup links to the compatible client.
+2. **One month at a time.** A picker lets someone jump straight to last October. The tradeoff is that scrolling stops at a month boundary. Search spans the entire loaded history.
+3. **One source for the list and totals.** The monthly summary disagreed with the ledger. Computing both from the same records lets someone tap Spent or Earned and inspect the contributing payments.
+4. **Show partial results.** Waiting for every page left the user staring at a loader. Track shows saved pages during first sync and labels the numbers partial until the changes feed completes.
+5. **Keep the raw payment.** A common model makes search and filtering consistent. Retaining the source fields lets the receipt show details such as the original currency and linked account.
+6. **Search on the device.** Merchant names are normalized once per ledger build. Filtering locally keeps search available offline. A larger history would justify a database index.
+7. **Save the cursor with the rows.** A single SQLite value per endpoint keeps the snapshot and resume position together. Rewriting the JSON costs more as the ledger grows.
+8. **Stage corrections before publishing.** During refresh the user keeps the previous snapshot. The final changes page commits the replacement and token together. A 410 triggers a separate full rebuild.
+9. **Share one refresh.** Foreground, reconnect and manual refresh join the same operation. This prevents an older response from overwriting a newer one. A killed changes pass restarts from the last committed token.
 
-## AI disclosure and limits
+## What the data made you decide
 
-I used Antigravity to write tests, draft the review and README. The candidate still needs to review these choices. One concrete correction was the initial AI proposal of a warm-white dashboard. The supplied video showed dark navy panels with yellow actions. The implementation uses #061620 and #FFCA48 to preserve continuity. Another failed attempt was launching Expo with both --offline and --localhost. The CLI rejected that combination. EXPO_OFFLINE=1 with --localhost worked.
+These observations come from the [supplied fixtures](https://github.com/Simplify-Money/track-api-mock/tree/eeda1c9912ea05e2ced73a62e5195959f3c79358/fixtures). The counts describe this dataset only.
 
-The source recording only showed an unlinked account. Real bank-linked behavior, independent friend feedback, physical-device performance, TalkBack and the submission video remain unverified. The app has no live banking integration.
+| What surfaced | How Track handles it | Next improvement |
+| --- | --- | --- |
+| 2,281 of 4,675 base rows use epoch seconds, decimal strings and account suffixes. | Parse digits directly into paise and normalize both formats in [ledger.ts](src/core/ledger.ts). Resolve an account only when the suffix matches uniquely. | Ask for stable account IDs on older rows. |
+| Uber India charged ₹1,296.44 at 23:25 UTC on 30 September. | The transaction belongs to 1 October at 04:55 IST. Group by occurrence in India, independent of phone timezone. | Exercise month boundaries on devices in several timezones. |
+| The summary starts in September 2025. The settled checkpoint starts in October. | Recompute totals after applying changes. Use the checkpoint only in tests. | Compare the server’s cutoff and inclusion rules with the backend team. |
+| Card repayments can appear on both accounts. Refunds also arrive as credits. | Keep both own-transfer legs visible and exclude both from totals. External transfers remain eligible. Posted refunds count toward Earned to reconcile the checkpoint. | Split refunds from other credits in the breakdown. |
+| 15 base rows use USD. A USD 10.00 Notion payment settled at ₹866.61. | Use `fx.inr_minor` for INR totals and show the original amount on the receipt. Exclude missing conversions. | Surface a separate count of unpriced payments. |
+| Pages overlap. The 50 changes cover 48 IDs and include seven deletions. | Merge by ID and update time, retaining deletion markers. Equal-looking purchases with different IDs survive. | Define a server retention window for safely retiring deletion markers. |
+| The mock delays pages and returns 500, 429 and 503 responses. | Retry with bounded backoff and honor `Retry-After`. Keep the last successful sync time visible. | Add randomized retry delays for many simultaneous clients. |
+
+## PR review
+
+**PR #412 · Track: load transactions from the new API · Request changes**
+
+This is a simulated review. Both files arrived in the [initial assignment commit](https://github.com/Simplify-Money/track-api-mock/commit/eeda1c9912ea05e2ced73a62e5195959f3c79358). The [hook header](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/useTransactions.ts#L1-L2) describes the previous approval. There is no public merge PR for this exercise.
+
+1. **Block · [Mixed schemas](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/useTransactions.ts#L54-L60).** The first legacy row has no `occurred_at`. Calling `slice` on it crashes grouping. Normalize both formats before state updates and test a page containing both.
+2. **Block · [Failure handling](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/useTransactions.ts#L30-L39).** A 500 resolves through `fetch` and a network rejection clears all rows. Check status and response shape, preserve the last good snapshot on disk and clear the error after a successful retry.
+3. **Block · [Duplicate payments](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/useTransactions.ts#L29-L33).** The server repeats the boundary row. Two overlapping pages of 100 should produce 199 distinct payments. Upsert by ID instead of appending arrays.
+4. **Block · [Refresh correctness](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/useTransactions.ts#L43-L51).** Resetting to page one drops older history and misses corrections and deletions. Drain the changes feed and save its final token with the updated ledger. Test stale replay after deletion.
+5. **Block · [Accounting rules](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/useTransactions.ts#L62-L66).** Summing every debit counts pending charges and transfers to the user’s own accounts. Exclude both transfer legs, separate posted spend and earnings, and reconcile every month.
+6. **Block · [Currency and precision](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/TrackScreen.tsx#L7-L17).** The formatter would display the USD 10.00 payment as ₹10.00. Use its supplied INR settlement, sum integer paise and apply Indian grouping at display time.
+7. **Block · [India month boundary](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/useTransactions.ts#L54-L60).** Slicing UTC strings places the Uber example in September. Generate the month key and label in IST and cover the boundary in a test.
+8. **Block · [Racing requests](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/useTransactions.ts#L26-L49).** Two end events can reuse a cursor while refresh is pending. A delayed response can replace refreshed data with captured state. Serialize writes and test reversed completion order.
+9. **Block · [Incomplete totals](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/TrackScreen.tsx#L22-L42).** The first page presents a final-looking monthly number while more pages are outstanding. Mark partial coverage until reconciliation finishes.
+10. **Non-blocking · [List rendering](https://github.com/Simplify-Money/track-api-mock/blob/eeda1c9912ea05e2ced73a62e5195959f3c79358/review/TrackScreen.tsx#L22-L38).** Index keys shift on insertion and loading changes rebuild every group. Use stable typed keys and memoize derived rows. Profile a full-history scroll before tuning further.
+
+## AI disclosure
+
+I used Antigravity to write tests, draft the review and README. The available source recording showed an unlinked account. The populated ledger was designed from the assignment and mock data.
+
+One reproducible AI mistake was the emulator launch command. The first version failed because Expo rejected the combination of two host options.
+
+```powershell
+npm start -- --localhost --offline
+```
+
+The corrected PowerShell version ran successfully. It keeps localhost as the host selection and sets offline dependency checks through the environment.
+
+```powershell
+$env:EXPO_OFFLINE = '1'
+npm start -- --localhost
+```
+
+This setting affects Expo CLI. Testing the ledger offline required disconnecting the mock API separately.
+
+## Unfinished list
+
+- Verify a standalone APK cold start in airplane mode without Metro. The emulator test used Expo Go with the bundle available over ADB.
+- Measure a release build on a physical mid-range Android phone and complete a TalkBack-only walkthrough.
+- Replace full-snapshot writes with indexed rows and transactional staging before scaling to much larger histories. Sync currently runs in the foreground.
+- Validate the original linked-account flow and collect independent referral feedback. The supplied recording only showed the unlinked experience.
+- Balances, portfolio holdings and real SIP orders are outside the mock API. The profile and milestone are illustrative.
 
 ## Appearance
 
@@ -57,7 +110,7 @@ Tap the sun or moon beside the connection settings to switch themes. Track start
 
 ## Acceptance checks
 
-The live run passed all 13 tests with the default failure schedule. The local suite has 12 tests. It checks distinct IDs despite identical purchases, overlapping pages, the full checkpoint, exact decimal conversion, Indian grouping, IST midnight, both own-account legs, pending and foreign payments, stale updates, deletions, interrupted pages, expired tokens, refresh races and empty deltas. The supplied checkpoint matched all 4,686 records by count and all 13 months by spending and income. The checkpoint cannot independently prove row identities.
+The live run passed all 15 tests with the default failure schedule. The local suite has 14 tests. It checks distinct IDs despite identical purchases, overlapping pages, the full checkpoint, exact decimal conversion, Indian grouping, IST midnight, both own-account legs, pending and foreign payments, stale updates, deletions, interrupted pages, expired tokens, refresh races and empty deltas. The supplied checkpoint matched all 4,686 records by count and all 13 months by spending and income. The checkpoint cannot independently prove row identities.
 
 On the Pixel 4a emulator I removed the adb reverse route to port 4010, refreshed, force-stopped Expo Go, then opened the project again. The saved October totals and payments remained visible. Restoring the route and tapping Retry advanced the sync time. Metro stayed available on 8081. A standalone airplane-mode restart remains to be checked.
 
